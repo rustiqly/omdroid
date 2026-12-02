@@ -67,7 +67,7 @@ same-APK comparison. Do not infer gains by adding CPU durations to wall time.
 |---|---|---|
 | 1 | [Skip the separate guest startup cover on Android](https://github.com/zweck/omdroid/pull/83) | Android already keeps its launcher visible until the desktop is ready. Remove this extra process and its socket wait, preserving media, bar/plugin and two-frame readiness. Compare actual handover and scheduler traces; retain native cover behavior. |
 | 2 | [Coalesce icon refresh requests](https://github.com/zweck/omdroid/pull/84) | Three full system icon scans occur during startup. Route initial loading, app-list notifications and consumer requests through the existing debounce. Changes during a scan must queue a later pass; installs, removals and theme changes must still appear live. Measure scan count as well as handover. |
-| 3 | Reduce QML loader filesystem work | Highest-priority lead for the remaining regression. The pinned Quickshell load patch scans the parent directory of every intercepted local QML file; its scanner checks a vector of `QDir` values. Measure filesystem operations and test a path-cache fast path while preserving directory aliases, reload behavior and dynamic plugins. The diagnostic below isolates the compatibility-loading mode; the narrower native fix still needs a controlled ARM comparison. |
+| 3 | Reduce QML loader filesystem work | Highest-priority lead for the remaining regression. The pinned Quickshell load patch scans the parent directory of every intercepted local QML file; its scanner checks a vector of `QDir` values. Measure filesystem operations and test a path-cache fast path while preserving directory aliases, reload behavior and dynamic plugins. The diagnostic below isolates the compatibility-loading mode; the native fast path now has a matched ARM comparison in [PR #85](https://github.com/zweck/omdroid/pull/85); package activation remains pending. |
 | 4 | Consolidate nonessential package queries | Several `pacman` processes overlap shell startup. Identify consumers and cache invalidation first; preserve correct versions after upgrades and avoid delaying useful app behavior merely to improve the ready timestamp. |
 | 5 | Isolate the compositor interval | About 0.84 s of traced regression precedes the main shell. Compare the graphics and host-runtime changes independently without mixing ABI cohorts. |
 
@@ -113,8 +113,13 @@ identical-path match before the existing filesystem-aware `QDir` equality
 fallback reduced this to 10,400. Both variants passed the same harness for aliases,
 name filters, fresh-generation reload and QtQuick import rewriting; the changed
 scanner also passed that harness under AArch64 emulation. These synthetic counts
-are not Android startup measurements. A full matched ARM comparison and package
-integration remain the next gates. The upstream
+are not Android startup measurements. [PR #85](https://github.com/zweck/omdroid/pull/85) now includes the narrower fix,
+a pinned builder and six untraced samples per rebuilt ARM variant. With the
+compatibility mode enabled in both, median handover was 20.583 s for control and
+12.767 s with the fix (38.0% lower). Its separate report identifies the exact
+binaries and confirms fewer tracing stops and lower PRoot CPU time. Package
+integration and complete APK validation remain gates; the native fix is not yet
+activated in the runtime. The upstream
 [contribution policy](https://github.com/quickshell-mirror/quickshell/blob/master/CONTRIBUTING.md)
 requires a responsible human to submit the change with a human-authored description;
 no automated upstream submission has been made.
