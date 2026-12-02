@@ -114,7 +114,8 @@ fallback reduced this to 10,400. Both variants passed the same harness for alias
 name filters, fresh-generation reload and QtQuick import rewriting; the changed
 scanner also passed that harness under AArch64 emulation. These synthetic counts
 are not Android startup measurements. [PR #85](https://github.com/zweck/omdroid/pull/85) now includes the narrower fix,
-a pinned builder and six untraced samples per rebuilt ARM variant. With the
+a pinned builder, six untraced samples per rebuilt ARM variant, and four
+scheduler-only captures (one after each ABBA block, two per variant). With the
 compatibility mode enabled in both, median handover was 20.583 s for control and
 12.767 s with the fix (38.0% lower). Its separate report identifies the exact
 binaries and confirms fewer tracing stops and lower PRoot CPU time. Package

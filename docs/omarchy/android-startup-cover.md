@@ -31,6 +31,10 @@ every before/after checkpoint.
 | Control | 20.614, 20.591, 20.472, 20.446, 20.552, 20.923 | 20.572 | 20.600 |
 | Android cover omitted | 20.664, 20.039, 20.385, 20.479, 20.323, 20.358 | 20.372 | 20.375 |
 
+The twelve untraced samples are also recorded in
+[startup-cover-metrics.json](startup-cover-metrics.json), preserving block order
+so the medians and means can be recomputed.
+
 The observed median difference was **0.200 s (1.0%)** with overlapping ranges.
 This is a small single-device observation, not evidence that the main regression
 is resolved or a general speedup guarantee.
