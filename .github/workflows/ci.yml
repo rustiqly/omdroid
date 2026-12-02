@@ -88,7 +88,9 @@ jobs:
           python3 docs/omarchy/tools/test_agent_refresh.py
 
       - name: Wallpaper startup handoff tests
-        run: python3 docs/omarchy/tools/test_background_startup.py
+        run: |
+          python3 docs/omarchy/tools/test_background_startup.py
+          python3 docs/omarchy/tools/test_android_startup_cover.py
 
       - name: Completeness hook tests
         run: |
