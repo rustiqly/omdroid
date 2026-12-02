@@ -65,9 +65,9 @@ same-APK comparison. Do not infer gains by adding CPU durations to wall time.
 
 | Order | Change | Evidence and acceptance criteria |
 |---|---|---|
-| 1 | Skip the separate guest startup cover on Android | Android already keeps its launcher visible until the desktop is ready. Remove this extra process and its socket wait, preserving media, bar/plugin and two-frame readiness. Compare actual handover and scheduler traces; retain native cover behavior. |
-| 2 | Coalesce icon refresh requests | Three full system icon scans occur during startup. Route initial loading, app-list notifications and consumer requests through the existing debounce. Changes during a scan must queue a later pass; installs, removals and theme changes must still appear live. Measure scan count as well as handover. |
-| 3 | Reduce QML loader filesystem work | Highest-priority lead for the remaining regression. The pinned Quickshell load patch scans the parent directory of every intercepted local QML file; its scanner checks a vector of `QDir` values. Measure filesystem operations and test a path-cache fast path while preserving directory aliases, reload behavior and dynamic plugins. This is a source-based hypothesis, not a proven explanation of all extra traced stops. |
+| 1 | [Skip the separate guest startup cover on Android](https://github.com/zweck/omdroid/pull/83) | Android already keeps its launcher visible until the desktop is ready. Remove this extra process and its socket wait, preserving media, bar/plugin and two-frame readiness. Compare actual handover and scheduler traces; retain native cover behavior. |
+| 2 | [Coalesce icon refresh requests](https://github.com/zweck/omdroid/pull/84) | Three full system icon scans occur during startup. Route initial loading, app-list notifications and consumer requests through the existing debounce. Changes during a scan must queue a later pass; installs, removals and theme changes must still appear live. Measure scan count as well as handover. |
+| 3 | Reduce QML loader filesystem work | Highest-priority lead for the remaining regression. The pinned Quickshell load patch scans the parent directory of every intercepted local QML file; its scanner checks a vector of `QDir` values. Measure filesystem operations and test a path-cache fast path while preserving directory aliases, reload behavior and dynamic plugins. The diagnostic below isolates the compatibility-loading mode; the narrower native fix still needs a controlled ARM comparison. |
 | 4 | Consolidate nonessential package queries | Several `pacman` processes overlap shell startup. Identify consumers and cache invalidation first; preserve correct versions after upgrades and avoid delaying useful app behavior merely to improve the ready timestamp. |
 | 5 | Isolate the compositor interval | About 0.84 s of traced regression precedes the main shell. Compare the graphics and host-runtime changes independently without mixing ABI cohorts. |
 
@@ -76,6 +76,48 @@ For the loader investigation, the pinned
 rewrites unversioned QtQuick imports to 6.11 to avoid the new `Color` singleton
 collision. Removing its pragma is not a compatible fix: dynamic user plugins
 still require that behavior. Prefer a corrected upstream package when available.
+
+## Loader isolation: diagnostic, not a shippable workaround
+
+A second same-APK experiment changed only the root QML file by removing
+`//@ pragma OmarchyLoadPatch` in the disposable guest. All other desktop files,
+including the cover and icon-scan behavior, stayed at control. This is safe only
+as a controlled diagnostic: the bundled imports are already versioned, but
+arbitrary dynamic user plugins may still need the compatibility rewrite.
+
+The order was control/diagnostic/diagnostic/control, with an excluded warmup
+following each switch, one untraced launch and one 256 MiB scheduler capture per
+block. All four launches reached the real ready marker at the fixed geometry;
+all four traces passed the complete-window/loss checks. Thermal status was 0 at
+all block and trace checkpoints. Screenshots retained the expected mobile
+wallpaper, status bar and dock; no QML TypeError or ReferenceError appeared in the
+diagnostic shell logs. This is not validation of arbitrary plugins or interactions.
+
+| Mode | Untraced handover (s) | Traced main-shell phase (s) | Main-thread traced-stop intervals |
+|---|---|---|---|
+| Compatibility loading enabled | 20.771, 20.630 | 17.510, 16.356 | 149892, 149866 |
+| Diagnostic: compatibility loading disabled | 11.709, 11.594 | 7.494, 7.523 | 24356, 24451 |
+
+The observed untraced difference is about 9.05 s (43.7%), with only two samples
+per mode. Main-shell PRoot CPU averaged 12.793 versus 5.676 CPU-s. This isolates
+a large cost to the compatibility-loading mode on this guest, rather than
+proving that the entire cost is in one function. The pragma was restored; it
+must remain enabled in a compatible fix. [Per-run measurements](startup-loader-isolation-metrics.json)
+include trace identities. The reference APK and all 634 original configuration
+hashes were verified after restoration.
+
+A local probe of the actual pinned scanner, with the compatibility patch applied,
+provides a narrower lead. For 4,000 directory-scan requests over 100 directories,
+the original lookup made 414,400 `statx` calls on host Qt 6.12.1. Trying an
+identical-path match before the existing filesystem-aware `QDir` equality
+fallback reduced this to 10,400. Both variants passed the same harness for aliases,
+name filters, fresh-generation reload and QtQuick import rewriting; the changed
+scanner also passed that harness under AArch64 emulation. These synthetic counts
+are not Android startup measurements. A full matched ARM comparison and package
+integration remain the next gates. The upstream
+[contribution policy](https://github.com/quickshell-mirror/quickshell/blob/master/CONTRIBUTING.md)
+requires a responsible human to submit the change with a human-authored description;
+no automated upstream submission has been made.
 
 ## Reproduce the analysis
 
