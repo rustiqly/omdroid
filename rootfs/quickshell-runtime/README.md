@@ -19,6 +19,10 @@ Activation requires the reviewed package integration described below.
 ## Pinned inputs and attribution
 
 [sources.json](sources.json) records the Quickshell commit and every patch hash.
+Its `distributor_revision` is an attribution reference, not a fetched or verified
+build input. The builder verifies the vendored patch bytes and Quickshell commit.
+Patch numbers in this directory belong only to the native runtime backport;
+`rootfs/patches/omarchy/` is a separate packaged desktop patch series.
 
 - Quickshell `2b4501a282689792b62e94f3fb30d8f512324fe6`, the source of the
   `0.3.2.r7.g2b4501a-15` package, licensed LGPL-3.0-only. See the upstream
@@ -107,7 +111,11 @@ The harness also intercepts filesystem metadata calls around 4,000 scan requests
 over 100 directories. On host Qt 6.12.1, calls fell from 414,400 to 10,400. The
 test checks a reduction in calls, without a fragile wall-time threshold. The
 changed scanner also passed the behavior harness under AArch64 emulation.
-Synthetic host counts are not device startup measurements.
+Synthetic host counts are not device startup measurements. CI runs this harness
+against the runner's host Qt 6 development packages; it does not build the pinned
+Qt 6.12.1 ARM binary. The local ARM build and device comparisons above are
+separate evidence. The later review added only explanatory comments to the fast
+path; the measured artifact identities remain those in `measurements.json`.
 
 ## Build an ARM evaluation binary
 

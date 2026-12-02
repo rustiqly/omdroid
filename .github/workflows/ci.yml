@@ -8,7 +8,7 @@ on:
 
 jobs:
   quickshell-loader:
-    name: Quickshell loader regression
+    name: Quickshell loader (host Qt harness)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
