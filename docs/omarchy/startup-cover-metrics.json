@@ -74,5 +74,18 @@
       "handover_ms": 20923
     }
   ],
-  "method": "ABBA, three process-cold launches per block; warmups excluded; unchanged RC2 APK with only the two documented guest files changed."
+  "method": "ABBA, three process-cold launches per block; warmups excluded; unchanged RC2 APK with only the two documented guest files changed.",
+  "device": {
+    "model": "Samsung Galaxy Tab S8+ (SM-X800)",
+    "android_api": 36,
+    "geometry": "2800x1752",
+    "scale": 2
+  },
+  "artifact": {
+    "apk_sha256": "b72079551fef473ac04baa808073789bdf35614d8c232017e3731b9050f6a4d4",
+    "guest_image_sha256": "c7936a230f4f102d38d2be58eacc18656ed71aca94846c7319e8eb63fe3f7644",
+    "guest_state": "Previously extracted disposable RC2 guest; no migration in measured launches",
+    "readiness_marker": "$XDG_RUNTIME_DIR/omarchy-ready",
+    "readiness_value": "ready <fresh Unix timestamp> 2800x1752 scale=2"
+  }
 }
