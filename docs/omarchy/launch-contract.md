@@ -150,6 +150,14 @@ not work under proot) and `su`/`run0`/`pkexec` cannot help, but 70 of Omarchy's 
   private storage, so `sudo` grants no privilege it did not already have. `systemctl` still does
   not work (there is no systemd in this guest).
 
+The headless Agent prepares `~/.local/share/omdroid/python` with `python3 -m venv`
+on first startup. The bundled ensurepip wheel supplies pip without network access;
+Arch system Python stays externally managed. The Agent exports that environment
+as `VIRTUAL_ENV` and puts its executables first on `PATH`, so the proxy and its
+unprivileged shell tools share the same package installation. Later starts reuse
+a working environment or retry an incomplete one. Bootstrap errors are retained
+in `~/.local/state/omdroid/python-bootstrap.log` and do not block inference.
+
 ## 8. Docking (monitor, keyboard, mouse)
 
 A monitor appearing is a dock; it going away is an undock. Neither is a reason to restart the
@@ -884,7 +892,13 @@ A failed cohort requires the explicit Start again action, not lifecycle resume.
 
 Package migration runs behind a `dataSync` foreground service started from a
 visible launcher. Cancel/timeout interrupts copy/upgrade and leaves the old root
-selected. A ready-marker failure stops actual tracked guest/broker processes
+selected. Package cancellation sends PRoot `SIGQUIT`, which kills all its
+tracees, including detached signing helpers, and waits up to five seconds for
+the tracer to exit. Repeated cancellation cannot interrupt that cleanup. It
+never force-kills only the tracer: device testing showed that leaves an orphaned
+`gpg-agent`. If cleanup times out, the mutation gate stays closed until the app
+restarts, preventing reset or retry against a still-running package worker.
+A ready-marker failure stops actual tracked guest/broker processes
 before recovery. Factory reset, after its existing confirmation, stops and waits
 for these processes, then removes only this distribution's base/runtime roots,
 without following symlinks. An interrupted reset resumes before root selection.
