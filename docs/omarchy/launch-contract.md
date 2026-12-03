@@ -872,7 +872,9 @@ pins/custom repositories and Nautilus-dependent apps, and validates the complete
 package and graphics cohort. A payload-free metapackage is a valid package DB
 entry. The full old-image transaction and normal-launch migration pass on the
 tablet, including the actual Android restart boundary and confirmed migrated
-boot. Cancellation/reset and existing-document-URI writes remain device gates.
+boot. The RC3 Android lifecycle test also passes cancellation during copying
+and package installation, explicit retry, existing-document-URI writes into the
+confirmed new root, and reset of that migrated guest with retained old versions.
 
 Fresh images and unpublished upgrade clones share `browser_defaults.py`.
 It updates only the exact shipped Chromium flags (with its optional managed IME
@@ -892,9 +894,10 @@ A failed cohort requires the explicit Start again action, not lifecycle resume.
 
 Package migration runs behind a `dataSync` foreground service started from a
 visible launcher. Cancel/timeout interrupts copy/upgrade and leaves the old root
-selected. Package cancellation sends PRoot `SIGQUIT`, which kills all its
-tracees, including detached signing helpers, and waits up to five seconds for
-the tracer to exit. Android ART can leave that signal blocked in the spawned
+selected. Package cancellation sends PRoot `SIGQUIT`, whose handler immediately
+sends `SIGKILL` to all tracees, including detached signing helpers, then drains
+their exit events. The caller waits up to five seconds for the tracer to exit.
+Android ART can leave that signal blocked in the spawned
 process. While waiting, cancellation therefore also reads `/proc/*/status` and
 kills only workers whose `TracerPid` identifies this PRoot. It rescans while exit
 events drain and force-stops the tracer only after that scan is empty. This
@@ -909,7 +912,9 @@ without following symlinks. An interrupted reset resumes before root selection.
 Package directories can have no owner permissions. Reset repairs owner access
 on an inaccessible directory and retries only when its permission bits changed;
 other access failures still stop deletion and retain the reset request.
-Settings and launcher views share a singleTask activity. Returning from Settings
+Settings and launcher views share a singleTask activity. Settings uses an empty
+view host so the transparent preference fragment cannot expose loading artwork
+or progress controls beneath it. Returning from Settings
 (including after reset) removes its fragment and binds launcher views before any
 launch decision. Settings intents work on both cold and existing activities;
 onResume does not forward over a displayed settings screen.
